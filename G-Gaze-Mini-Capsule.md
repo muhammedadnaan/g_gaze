@@ -1,21 +1,31 @@
-# G-Gaze Virtual Classroom — Mini handoff capsule
+# G-Gaze Virtual Classroom — ChatGPT project handoff
 
-**Updated 12 December 2026 · Round 5 · 15 tracked issues addressed · 70 Django tests passed in the final cloud run**
+**13 December 2026 · Round 5 · 15 tracked issues addressed · physical acceptance pending**
 
-## Start here in a new chat
+## Start a new conversation
 
-Attach this file and **`G-Gaze-Round-5.zip`** together. The ZIP contains the complete cumulative application under `g_gaze/`. This capsule records decisions, evidence and remaining work. It supersedes the 5 November handoff.
+Upload this document and the [Round 5 source ZIP](https://github.com/muhammedadnaan/g_gaze/blob/53753e26a3a8923c6381791fdc55f63e2986d0e5/G-Gaze-Round-5.zip). Use GitHub’s Download raw file button if needed. A private repository requires account access. If the source is unavailable, discuss the requirements from this file and ask for the archive before claiming to inspect code. The user can paste the following message.
 
-> Continue G-Gaze from Round 5. First identify which copy is actually running and compare it with the archive. Preserve my database, settings, photos and virtual environment. Work as a developer and alpha/beta tester. Reproduce issues, explain them in plain language and discuss three at a time before implementing the agreed changes. Keep the college mini project simple. Report automated results separately from real-device observations. Continue numbering new confirmed bugs from 16.
+> Continue G-Gaze as my software developer, alpha tester and beta tester. Read this handoff and inspect the attached source. First tell me which version you can actually verify. Compare it with my installed copy if available. Keep my data safe. Start with the three checks under “Next session”. Explain each finding in plain language with a reproducible example, expected and actual behavior, impact and a recommended fix. Discuss at most three bugs at a time and wait for agreement before changing behavior. Start new confirmed defects at Bug 16. Keep settled decisions unless new evidence requires review. Separate automated results from physical tests. Keep this college mini project simple and update the handoff after each round.
 
-**Next priority:** validate the combined release on the Ubuntu laptop and two separate devices. Installation of Round 5 on the laptop has not been confirmed. Real Brevo delivery and direct cross-network video remain open. Public deployment is deferred.
+## Where we stopped
+
+The user returned after exams with two backups, a saved list of classroom problems and a 5 November handoff. The work progressed through source comparison, baseline QA, five cumulative repair rounds, then GitHub export after chat downloads failed. This is a decision and evidence summary, not a verbatim transcript. The previous letter choices are captured by their intended behavior below.
+
+**No unanswered product question is recorded for issues 1–15.** The final recorded cloud run passed 70 Django tests. No fresh app tests were run to write this document. The number of undiscovered defects is unknown. The twelve follow-up areas below are checks, not twelve confirmed new bugs. Round 5 installation on the Ubuntu laptop remains unconfirmed. Public deployment is deferred.
+
+## Next session
+
+1. **Identify the running copy.** Record the project path, interpreter, applied migrations and diagnostics. Compare with Round 5 before attributing old symptoms to the release. Do not overwrite the working installation.
+2. **Reproduce student drawing and lag.** Use a teacher and two admitted students. Grant one, grant all, revoke one, then revoke all. Check remote strokes, a revoked user's inability to send new strokes, camera cleanup and manual restart. Record video mode and latency with tracking off and on.
+3. **Check attendance end to end.** Use consenting test accounts. Interrupt the five-second match, reconnect, and finish just below and exactly at the participation threshold. Verify one final mark in the teacher register and only the student's own status in history. Never use unreviewed technical failures to grade real students.
 
 ## Version and source of truth
 
 - `G-Gaze_Classroom_Updated.zip` was the older original. `g_gaze.zip` was the newer working backup, with migration 0005 and classroom lifecycle repairs. The missing `G-Gaze_Classroom_Air_Repair.zip` was described in the earlier capsule. Its intended improvements were reconstructed starting in Round 1.
 - Round 5 includes Rounds 1–4, including the later scheduling changes. There is no need to install each ZIP in sequence. See `ROUND1.md` through `ROUND5.md` inside the ZIP. Older test notes refer to earlier versions.
 - Round 5 ZIP SHA-256 is `fd5d8c0d6fdbfea27272cb95047795051dea966ae0563580ef6e936e7e7a7e98`.
-- GitHub repository `muhammedadnaan/g_gaze`. The cloud checkout inspected for this handoff had only `README.md` at `a01bd01`. The five rounds were delivered as ZIPs. No project code was pushed. ChatGPT Project conversations and Codex history do not automatically synchronize through GitHub.
+- On 13 December the three files were pushed to [muhammedadnaan/g_gaze on main](https://github.com/muhammedadnaan/g_gaze/tree/53753e26a3a8923c6381791fdc55f63e2986d0e5) at verified commit `53753e2`. The previous commit `a01bd01` contained only a README. The repository snapshot stores the application inside `G-Gaze-Round-5.zip`. Extract it before searching for code. `G-Gaze-Complete.zip` on main contains the same source ZIP and this updated handoff under its original filename, `G-Gaze-Mini-Capsule.md`. GitHub does not transfer conversation history, ChatGPT Project membership or model access. A new chat needs the relevant files or authorized access.
 - The original backup included a populated `.env`, database and uploaded media. Keep it private. Rotate any exposed real keys. Never share credentials, OTPs, student records, face photos or private model files in a public repository or handoff.
 
 ## Product and architecture
@@ -30,6 +40,15 @@ G-Gaze is a two-role virtual classroom for MCA and MBA, semesters 1–4. The goa
 | Whiteboard | Browser MediaPipe HandLandmarker, canvas, classic worker and synchronized strokes. `static/air-draw.js`, `static/hand-worker.js`, `static/gesture.mjs` |
 | Identity and attendance | InsightFace buffalo_l, ONNX Runtime, OpenCV. `classroom/face_demo.py`, `classroom/vision.py`, `classroom/hold.py`, `classroom/participation.py`, `classroom/session_state.py` |
 | Interface | `templates/classroom/`, `templates/registration/`, `static/meeting.css`, `static/live.js`. Visible dashboard regions refresh about every three seconds. |
+
+## Original complaints and acceptance criteria
+
+- Students could not air draw, the teacher saw shaky lines, and K appeared useless. The teacher must control drawing. Permission alone must never create a stroke. Check natural rightward movement across the preview, pointer and shared canvas before changing mirroring. Watch for jumping lines when a hand leaves and returns.
+- The teacher reported delayed student video, especially while tracking. Both roles need working camera and microphone selection, retry, clear off states and responsive meeting controls. A blank video area or a stale pointer over an avatar is a failure.
+- An accidental subject or schedule must be correctable. Keep class lists inside the owning teacher’s subject. Empty subjects can be deleted. A live class blocks removal. Removing a subject with history cancels scheduled classes and archives the subject under Past subjects, preserving reports.
+- Only ongoing classes offer teacher rejoin. Ended cards must never offer classroom entry or unnecessary Details. Test a stale card, a bookmarked URL and a reconnect after ending. Keep the teacher’s per-class register accessible separately.
+- Students need relevant upcoming/live classes and personal semester history with Present or Absent beside completed classes. Remove the stale course feed. Protect other students’ marks and teacher reports server-side. Teachers need per-class, subject and semester totals without email delivery diagnostics.
+- Early QA found a contradictory ended record could offer Rejoin, a live class could lower finalized percentages, and later registrants could inherit absences. Keep these regression cases even after the fixes. Example: one attended completed class plus a newly started class must still show 100% for completed work.
 
 ## Decisions and implemented changes
 
@@ -115,3 +134,23 @@ Other focused browser scripts are `round1.cjs`, `round2.cjs`, `round3.cjs` and `
 | 4. Robustness | Test mobile layouts, server restarts during the three-minute window, failed email retries, cohort rollover and larger classrooms. Protect biometric data, explain processing, provide review and agree retention rules before real student use. |
 
 **Working agreement:** keep fixes proportionate to a college mini project. Preserve the two-role design, silent attendance and teacher-only reports. Ask before sending real messages, publishing code or deploying. Keep new versions cumulative, label what was actually tested, and update this capsule when a new round is delivered.
+
+## Remaining work in groups of three
+
+| Group | Three checks | What to record |
+|---|---|---|
+| A · Classroom | 1. Air drawing with real hands. 2. Cross-network video and audio. 3. Face matching in different lighting. | Device, browser, camera, WebRTC or relay, frame rate, delay, gesture direction, jitter and incorrect matches. |
+| B · Reliability | 4. False rejections and replay resistance. 5. Brevo delivery. 6. Standalone face-demo 503. | Review genuine still users and consented test cases. Separate SMTP acceptance from receipt. Obtain the separate demo source, sanitized response and traceback before diagnosing it. |
+| C · Timing | 7. Simultaneous students. 8. Network loss and rejoin. 9. Restart during delayed email delivery. | Measure load and stale state. Test both sides of the 30-minute limit. Check for missing, stranded or duplicate mail jobs before and after the three-minute deadline. |
+| D · Readiness | 10. Intake rollover. 11. Mobile layouts. 12. Biometric privacy. | Review legacy cohorts around January, small-screen controls, access, consent, retention, deletion and manual attendance review. |
+
+### Troubleshooting boundaries
+
+- The old standalone demo had model import or loading failures and a reference upload that did not progress. Its server was suspended. The integrated application has a different path and interpreter. A historical ml_dtypes 0.6.0 installation does not diagnose a new failure. Check the actual interpreter and model loading before changing packages.
+- Brevo previously worked and then rejected the sending IP. An IP change is plausible but unconfirmed. Check from the actual sending machine. Restarting Django or refreshing the browser cannot authorize that IP. Do not send real messages without permission.
+- Two browser profiles on one laptop are useful for roles and synchronization. Shared CPU, camera contention and background throttling can distort results. Keep both windows visible and prevent audio feedback. For performance claims use separate devices.
+- Stop the correct server with Ctrl+C. Ctrl+Z suspends it. If port 8000 is occupied, identify its owner before stopping anything. Keep one working installation and avoid running duplicate workers.
+
+### Record the next finding
+
+Use Bug 16 only after reproduction. Record the build, test environment, roles, preconditions, steps, expected and actual results, affected modules, evidence, decision, patch, regression result and remaining real-device checks. Reopen a known issue under its original number if it regresses. Redact credentials and personal data. Keep the next release cumulative.
