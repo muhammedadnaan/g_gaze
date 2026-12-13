@@ -1,31 +1,31 @@
 # G-Gaze Virtual Classroom — ChatGPT project handoff
 
-**13 December 2026 · Round 5 · 15 tracked issues addressed · physical acceptance pending**
+**13 December 2026 · Round 6 · 18 tracked issues addressed · physical acceptance pending**
 
 ## Start a new conversation
 
-Upload this document and the [Round 5 source ZIP](https://github.com/muhammedadnaan/g_gaze/blob/53753e26a3a8923c6381791fdc55f63e2986d0e5/G-Gaze-Round-5.zip). Use GitHub’s Download raw file button if needed. A private repository requires account access. If the source is unavailable, discuss the requirements from this file and ask for the archive before claiming to inspect code. The user can paste the following message.
+Upload this document and the [Round 6 source ZIP](https://github.com/muhammedadnaan/g_gaze/blob/main/G-Gaze-Round-6.zip). Use GitHub’s Download raw file button if needed. A private repository requires account access. If the source is unavailable, discuss the requirements from this file and ask for the archive before claiming to inspect code. The user can paste the following message.
 
-> Continue G-Gaze as my software developer, alpha tester and beta tester. Read this handoff and inspect the attached source. First tell me which version you can actually verify. Compare it with my installed copy if available. Keep my data safe. Start with the three checks under “Next session”. Explain each finding in plain language with a reproducible example, expected and actual behavior, impact and a recommended fix. Discuss at most three bugs at a time and wait for agreement before changing behavior. Start new confirmed defects at Bug 16. Keep settled decisions unless new evidence requires review. Separate automated results from physical tests. Keep this college mini project simple and update the handoff after each round.
+> Continue G-Gaze as my software developer, alpha tester and beta tester. Read this handoff and inspect the attached source. First tell me which version you can actually verify. Compare it with my installed copy if available. Keep my data safe. Start with the three checks under “Next session”. Explain each finding in plain language with a reproducible example, expected and actual behavior, impact and a recommended fix. Discuss at most three bugs at a time and wait for agreement before changing behavior. Start new confirmed defects at Bug 19. Keep settled decisions unless new evidence requires review. Separate automated results from physical tests. Keep this college mini project simple and update the handoff after each round.
 
 ## Where we stopped
 
 The user returned after exams with two backups, a saved list of classroom problems and a 5 November handoff. The work progressed through source comparison, baseline QA, five cumulative repair rounds, then GitHub export after chat downloads failed. This is a decision and evidence summary, not a verbatim transcript. The previous letter choices are captured by their intended behavior below.
 
-**No unanswered product question is recorded for issues 1–15.** The final recorded cloud run passed 70 Django tests. No fresh app tests were run to write this document. The number of undiscovered defects is unknown. The twelve follow-up areas below are checks, not twelve confirmed new bugs. Round 5 installation on the Ubuntu laptop remains unconfirmed. Public deployment is deferred.
+**Round 6 addresses issues 16–18.** The cloud run passed 74 Django tests. Physical testing on Ubuntu and direct WebRTC remain open. The twelve areas below are acceptance checks. Public deployment is deferred.
 
 ## Next session
 
-1. **Identify the running copy.** Record the project path, interpreter, applied migrations and diagnostics. Compare with Round 5 before attributing old symptoms to the release. Do not overwrite the working installation.
+1. **Identify the running copy.** Record the project path, interpreter, applied migrations and diagnostics. Compare with Round 6 before attributing old symptoms to the release. Do not overwrite the working installation.
 2. **Reproduce student drawing and lag.** Use a teacher and two admitted students. Grant one, grant all, revoke one, then revoke all. Check remote strokes, a revoked user's inability to send new strokes, camera cleanup and manual restart. Record video mode and latency with tracking off and on.
 3. **Check attendance end to end.** Use consenting test accounts. Interrupt the five-second match, reconnect, and finish just below and exactly at the participation threshold. Verify one final mark in the teacher register and only the student's own status in history. Never use unreviewed technical failures to grade real students.
 
 ## Version and source of truth
 
 - `G-Gaze_Classroom_Updated.zip` was the older original. `g_gaze.zip` was the newer working backup, with migration 0005 and classroom lifecycle repairs. The missing `G-Gaze_Classroom_Air_Repair.zip` was described in the earlier capsule. Its intended improvements were reconstructed starting in Round 1.
-- Round 5 includes Rounds 1–4, including the later scheduling changes. There is no need to install each ZIP in sequence. See `ROUND1.md` through `ROUND5.md` inside the ZIP. Older test notes refer to earlier versions.
-- Round 5 ZIP SHA-256 is `fd5d8c0d6fdbfea27272cb95047795051dea966ae0563580ef6e936e7e7a7e98`.
-- On 13 December the three files were pushed to [muhammedadnaan/g_gaze on main](https://github.com/muhammedadnaan/g_gaze/tree/53753e26a3a8923c6381791fdc55f63e2986d0e5) at verified commit `53753e2`. The previous commit `a01bd01` contained only a README. The repository snapshot stores the application inside `G-Gaze-Round-5.zip`. Extract it before searching for code. `G-Gaze-Complete.zip` on main contains the same source ZIP and this updated handoff under its original filename, `G-Gaze-Mini-Capsule.md`. GitHub does not transfer conversation history, ChatGPT Project membership or model access. A new chat needs the relevant files or authorized access.
+- Round 6 includes Rounds 1–5, including the later scheduling changes. There is no need to install each ZIP in sequence. See `ROUND1.md` through `ROUND6.md` inside the ZIP. Older test notes refer to earlier versions.
+- Round 6 ZIP SHA-256 is `5d842c115e155f6ca1992f05d5f08148f3da1f01bac635b0131abcd6de2117d9`.
+- [GitHub main](https://github.com/muhammedadnaan/g_gaze). Commit `53753e2` exported Round 5 and `2aa9f3f` updated its handoff. The repository snapshot stores the application inside `G-Gaze-Round-6.zip`. Extract it before searching for code. `G-Gaze-Complete.zip` on main contains the same source ZIP and this updated handoff under its original filename, `G-Gaze-Mini-Capsule.md`. GitHub does not transfer conversation history, ChatGPT Project membership or model access. A new chat needs the relevant files or authorized access.
 - The original backup included a populated `.env`, database and uploaded media. Keep it private. Rotate any exposed real keys. Never share credentials, OTPs, student records, face photos or private model files in a public repository or handoff.
 
 ## Product and architecture
@@ -61,7 +61,7 @@ G-Gaze is a two-role virtual classroom for MCA and MBA, semesters 1–4. The goa
 ### Round 2 — Video and attendance
 
 4. **Outgoing video.** Auto is the default. Manual targets are 240p/15, 360p/20, 480p/24 and 720p/30 fps. Auto considers bandwidth, packet loss, latency and browser limitations. Compatibility mode uses JPEG and PCM audio, up to 480 pixels wide and roughly 5.6 fps. These are targets and limits, not measured laptop performance.
-5. **Silent verification.** No pop-ups, forced blinks, head turns or randomized tasks. Compare the student's face against their own reference. Initial cosine threshold 0.55. Require at least five seconds of matching samples plus observed natural head movement or a sampled blink. A mismatch, unusable frame or gap over two seconds resets the match window. Sampling attempts run every 500 ms with one request in flight. On success the browser stops attendance uploads. This experimental movement check can miss genuine users or accept replays. It is not validated anti-spoofing.
+5. **Silent verification.** No pop-ups, forced blinks, head turns or randomized tasks. Compare the student's face against their own reference. Initial cosine threshold 0.55. Require at least five seconds of matching samples plus observed natural head movement or a sampled blink. A mismatch, unusable frame or gap over two seconds resets the match window. Sampling attempts run at most every 500 ms with one request in flight. On success the browser stops attendance uploads. This experimental movement check can miss genuine users or accept replays. It is not validated anti-spoofing.
 6. **Participation.** Automatic attendance requires verification and sufficient connected time. Teachers set 1–100% when scheduling, default 60%. Count admitted connection intervals before and after verification, including camera-off time. Reconnects accumulate and overlapping tabs count once. Heartbeats run every five seconds. Gaps over 15 seconds are excluded. Connected time does not establish attention. Finalize at class end. Teachers may manually approve an admitted, eligible student with a required reason, timestamp and teacher identity. The reason remains private.
 
 ### Round 3 — Enrollment, batches and class state
@@ -82,12 +82,18 @@ G-Gaze is a two-role virtual classroom for MCA and MBA, semesters 1–4. The goa
 14. **Percentage precision.** Teacher registers show two decimals and an absence explanation. At a 60% minimum, 599.6 of 1,000 seconds is 59.96% and absent. Exactly 600 seconds qualifies if verified. Values just below the threshold cannot round up to a misleading pass.
 15. **Verification cutoff.** Only a successful sample within the effective class interval qualifies automatically. Verification after the last host contact is excluded if the teacher never returns. Manual review remains available. Round 5 did not rewrite earlier marks or remove existing duplicate classes.
 
+### Round 6 — Performance and verification
+
+16. **Air drawing.** The preview dot and board cursor now follow the same filtered position. The filter catches up faster during deliberate movement. Stale worker results are discarded after 200 ms or a tool change. A gap over 200 ms starts a new segment. A slow device may show gaps instead of connecting unrelated strokes. The overlay reuses its canvas. Tracking remains manual.
+17. **Media.** A completed ICE search with no candidates can request compatibility mode before the 16-second watchdog. The relay encodes one JPEG at a time asynchronously, avoids duplicate video timestamps, and skips frames under network backpressure. It caps queued audio rather than scheduling overlapping speech and cancels queued playback when stopped. Each media packet still requires current classroom authorization. The server checks membership and class state together and skips self-delivery.
+18. **Face checks.** During verification, capture requests at least a 480p target even when the outgoing video target is smaller. WebRTC scales outgoing frames separately. Capture is best effort. Camera sampling uses asynchronous JPEG encoding, skips repeated timestamps, respects the server cooldown and times out stalled requests. Two consistent initial poses reduce spurious motion from a noisy first frame. Reopening after more than one second or lost landmarks no longer counts as a blink. The five-second rule, 0.55 threshold, silent operation and teacher review remain.
+
 ## Ubuntu setup and data safety
 
 Last known main laptop path is `~/FINALE/G-Gaze_Integrated_Classroom/g_gaze`. The user previously used VS Code, Python 3.13.3, Django 5.2.18, Daphne 4.2.3 and `.venv`. Cloud testing used Python 3.12.14, Django 5.2.20, Daphne 4.2.3 and Chromium. Older copies exist under `~/G_Gaze_Complete_Project V1/`, `~/G-Gaze_Classroom_Updated` and `~/G-Gaze_Backup`. Verify the path and interpreter before diagnosing a failure.
 
 1. Finish live classes and stop the correct server with Ctrl+C. Ctrl+Z suspends it. If port 8000 is busy, identify the process first.
-2. Back up the entire working directory, including hidden files. Extract Round 5 separately and merge its inner `g_gaze/` contents into the correct working folder. Preserve `.env`, `db.sqlite3`, `media/`, `.venv/` and licensed model weights.
+2. Back up the entire working directory, including hidden files. Extract Round 6 separately and merge its inner `g_gaze/` contents into the correct working folder. Preserve `.env`, `db.sqlite3`, `media/`, `.venv/` and licensed model weights.
 3. Activate the existing virtual environment. For a fresh environment create it with `python3 -m venv .venv` and install `python -m pip install -r requirements.txt`. The cloud build needed `CC=gcc CXX=g++` when clang++ was unavailable.
 4. From the directory containing `manage.py`, run the following after checking configuration.
 
@@ -104,7 +110,7 @@ python run.py
 
 Open `http://127.0.0.1:8000/` in Chrome or Edge. Allow camera and microphone. Refresh both browsers with Ctrl+Shift+R. The launcher starts the server and notification/expiry worker. If using runserver separately, also run `python manage.py send_notifications --watch` in the same environment.
 
-**Migration history.** 0006 drawing permissions, 0007 participation, 0008 cohorts, 0009 admission numbers, 0010 email codes and 0011 schedule updates. Round 5 adds no migration. Migration 0008 reconstructs missing intake years and historical rosters from available dates. It is forward-only. Review legacy records, especially January transitions. Restore the whole backup for rollback. A disposable migration test preserved 2 accounts, 3 subjects, 7 classes, 5 attendance marks and 577 stroke segments from the original backup.
+**Migration history.** 0006 drawing permissions, 0007 participation, 0008 cohorts, 0009 admission numbers, 0010 email codes and 0011 schedule updates. Neither Round 5 nor Round 6 adds no migration. Migration 0008 reconstructs missing intake years and historical rosters from available dates. It is forward-only. Review legacy records, especially January transitions. Restore the whole backup for rollback. A disposable migration test preserved 2 accounts, 3 subjects, 7 classes, 5 attendance marks and 577 stroke segments from the original backup.
 
 ## Private configuration checklist
 
@@ -115,7 +121,14 @@ Open `http://127.0.0.1:8000/` in Chrome or Edge. Allow camera and microphone. Re
 
 ## Evidence and next acceptance checks
 
-**Final cloud run:** 70/70 Django tests passed in 33.3 seconds with research models and a closer-framed public photo fixture. Two concurrent scheduling requests produced one class. Browser tests across rounds covered teacher/student access, live updates, three-client compatibility media, controlled drawing, camera restart, teacher departure/rejoin, editing, cancellation and manual approval. SMTP testing used a local sink. Some timing tests used controlled clocks. These outcomes do not establish that every feature works on the laptop.
+**Round 6 cloud run** — 74/74 Django tests passed. See ROUND6.md for commands and scope.
+
+- A synthetic horizontal sweep covered 70% of a 1280-pixel board in one second. Mean absolute horizontal error in pixels fell from 47.07 to 11.39 at 15 fps, 48.45 to 16.63 at 30 fps and 49.13 to 20.66 at 60 fps. These isolate filter lag. They exclude camera capture, pose estimation, rendering and network time.
+- Chromium automated clients used fake devices. The drawing test uses worker inference and injects controlled coordinates for draw and erase. An initial software graphics run stalled. The focused rerun disabled GPU acceleration.
+- Direct WebRTC timed out in this cloud. An independent Chromium ICE probe gathered zero candidates. The three-client compatibility run received 16 and 17 image loads across two remote feeds and scheduled 58 audio chunks over three seconds after reconnect. Playback scheduling does not measure audible quality. Favicon 404s and denied requests around class ending appeared in browser logs.
+- With buffalo_l on CPU, four variants of one framed public portrait matched (cosine 0.99217–0.99821). Another portrait scored -0.00324. The altered still sequence did not establish motion. Scores are not probabilities. These fixtures cannot validate accuracy for a student population or prove replay resistance.
+
+**Round 5 cloud run** — 70/70 Django tests passed in 33.3 seconds with research models and a closer-framed public photo fixture. Two concurrent scheduling requests produced one class. Browser tests across rounds covered teacher/student access, live updates, three-client compatibility media, controlled drawing, camera restart, teacher departure/rejoin, editing, cancellation and manual approval. SMTP testing used a local sink. Some timing tests used controlled clocks. These outcomes do not establish that every feature works on the laptop.
 
 ```bash
 python manage.py test classroom -v2
@@ -153,4 +166,4 @@ Other focused browser scripts are `round1.cjs`, `round2.cjs`, `round3.cjs` and `
 
 ### Record the next finding
 
-Use Bug 16 only after reproduction. Record the build, test environment, roles, preconditions, steps, expected and actual results, affected modules, evidence, decision, patch, regression result and remaining real-device checks. Reopen a known issue under its original number if it regresses. Redact credentials and personal data. Keep the next release cumulative.
+Use Bug 19 only after reproduction. Record the build, test environment, roles, preconditions, steps, expected and actual results, affected modules, evidence, decision, patch, regression result and remaining real-device checks. Reopen a known issue under its original number if it regresses. Redact credentials and personal data. Keep the next release cumulative.
