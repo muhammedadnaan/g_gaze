@@ -1,31 +1,31 @@
 # G-Gaze Virtual Classroom — ChatGPT project handoff
 
-**13 December 2026 · Round 7 · 19 tracked issues addressed · physical acceptance pending**
+**13 December 2026 · Round 8 · LiveKit media hub · physical acceptance pending**
 
 ## Start a new conversation
 
-Upload this document and the [Round 7 source ZIP](https://github.com/muhammedadnaan/g_gaze/blob/main/G-Gaze-Round-7.zip). Use GitHub’s Download raw file button if needed. A private repository requires account access. If the source is unavailable, discuss the requirements from this file and ask for the archive before claiming to inspect code. The user can paste the following message.
+Upload this document and the [Round 8 source ZIP](https://github.com/muhammedadnaan/g_gaze/blob/main/G-Gaze-Round-8.zip). Use GitHub’s Download raw file button if needed. A private repository requires account access. If the source is unavailable, discuss the requirements from this file and ask for the archive before claiming to inspect code. The user can paste the following message.
 
-> Continue G-Gaze as my software developer, alpha tester and beta tester. Read this handoff and inspect the attached source. First tell me which version you can actually verify. Compare it with my installed copy if available. Keep my data safe. Start with the three checks under “Next session”. Explain each finding in plain language with a reproducible example, expected and actual behavior, impact and a recommended fix. Discuss at most three bugs at a time and wait for agreement before changing behavior. Start new confirmed defects at Bug 20. Keep settled decisions unless new evidence requires review. Separate automated results from physical tests. Keep this college mini project simple and update the handoff after each round.
+> Continue G-Gaze as my software developer, alpha tester and beta tester. Read this handoff and inspect the attached source. First tell me which version you can actually verify. Compare it with my installed copy if available. Keep my data safe. Start with the three checks under “Next session”. Explain each finding in plain language with a reproducible example, expected and actual behavior, impact and a recommended fix. Discuss at most three bugs at a time and wait for agreement before changing behavior. Start new confirmed defects at Bug 21. Keep settled decisions unless new evidence requires review. Separate automated results from physical tests. Keep this college mini project simple and update the handoff after each round.
 
 ## Where we stopped
 
 The user returned after exams with two backups, a saved list of classroom problems and a 5 November handoff. The work progressed through source comparison, baseline QA, five cumulative repair rounds, then GitHub export after chat downloads failed. This is a decision and evidence summary, not a verbatim transcript. The previous letter choices are captured by their intended behavior below.
 
-**Round 7 fixes Bug 19.** The full cloud suite passed 75 Django tests. High compatibility video delay remains an open performance issue. Physical testing on Ubuntu and direct WebRTC remain open. The twelve areas below are acceptance checks. Public deployment is deferred.
+**Round 8 implements the requested hub for a target of 10–30 participants.** See ROUND8.md first. Django passed 78 tests. Multi-device acceptance remains open. The default hub only serves browsers on the same computer. Public deployment remains deferred.
 
 ## Next session
 
-1. **Identify the running copy.** Record the project path, interpreter, applied migrations and diagnostics. Compare with Round 7 before attributing old symptoms to the release. Do not overwrite the working installation.
+1. **Identify the running copy.** Record the project path, interpreter, applied migrations and diagnostics. Compare with Round 8 before attributing old symptoms to the release. Do not overwrite the working installation.
 2. **Reproduce student drawing and lag.** Use a teacher and two admitted students. Grant one, grant all, revoke one, then revoke all. Check remote strokes, a revoked user's inability to send new strokes, camera cleanup and manual restart. Record video mode and latency with tracking off and on.
 3. **Check attendance end to end.** Use consenting test accounts. Interrupt the five-second match, reconnect, and finish just below and exactly at the participation threshold. Verify one final mark in the teacher register and only the student's own status in history. Never use unreviewed technical failures to grade real students.
 
 ## Version and source of truth
 
 - `G-Gaze_Classroom_Updated.zip` was the older original. `g_gaze.zip` was the newer working backup, with migration 0005 and classroom lifecycle repairs. The missing `G-Gaze_Classroom_Air_Repair.zip` was described in the earlier capsule. Its intended improvements were reconstructed starting in Round 1.
-- Round 7 includes Rounds 1–6, including the later scheduling changes. There is no need to install each ZIP in sequence. See `ROUND1.md` through `ROUND7.md` inside the ZIP. Older test notes refer to earlier versions.
-- Round 7 ZIP SHA-256 is `69996904589ce217d6a50e5e97e5ca1563beed8c73b0cb1c046da6fe27007440`.
-- [GitHub main](https://github.com/muhammedadnaan/g_gaze). Commit `53753e2` exported Round 5 and `2aa9f3f` updated its handoff. The repository snapshot stores the application inside `G-Gaze-Round-7.zip`. Extract it before searching for code. `G-Gaze-Complete.zip` on main contains the same source ZIP and this updated handoff under its original filename, `G-Gaze-Mini-Capsule.md`. GitHub does not transfer conversation history, ChatGPT Project membership or model access. A new chat needs the relevant files or authorized access.
+- Round 8 includes Rounds 1–7, including the later scheduling changes. There is no need to install each ZIP in sequence. See `ROUND1.md` through `ROUND8.md` inside the ZIP. Older test notes refer to earlier versions.
+- Round 8 ZIP SHA-256 is `1eceefc6aec4d840628beb2a8c8011e10670ddff5b4f1490901257334b94d023`.
+- [GitHub main](https://github.com/muhammedadnaan/g_gaze). Commit `53753e2` exported Round 5 and `2aa9f3f` updated its handoff. The repository snapshot stores the application inside `G-Gaze-Round-8.zip`. Extract it before searching for code. `G-Gaze-Complete.zip` on main contains the same source ZIP and this updated handoff under its original filename, `G-Gaze-Mini-Capsule.md`. GitHub does not transfer conversation history, ChatGPT Project membership or model access. A new chat needs the relevant files or authorized access.
 - The original backup included a populated `.env`, database and uploaded media. Keep it private. Rotate any exposed real keys. Never share credentials, OTPs, student records, face photos or private model files in a public repository or handoff.
 
 ## Product and architecture
@@ -36,7 +36,7 @@ G-Gaze is a two-role virtual classroom for MCA and MBA, semesters 1–4. The goa
 |---|---|
 | Backend | Django, Daphne, Channels, SQLite, optional Redis. `config/settings.py`, `config/urls.py`, `classroom/models.py`, `classroom/views.py` |
 | Accounts and mail | `classroom/accounts.py`, `classroom/forms.py`, `classroom/services.py`, `classroom/management/commands/send_notifications.py` |
-| Meetings | WebRTC, WebSocket signaling and compatibility relay. `classroom/consumers.py`, `static/meeting.js`, `static/quality.mjs`, `static/relay.js` |
+| Meetings | Self-hosted LiveKit SFU with legacy mesh and compatibility opt-in. See `classroom/hub.py`, `static/hub.js` and `scripts/hub_server.py`. `classroom/consumers.py`, `static/meeting.js`, `static/quality.mjs`, `static/relay.js` |
 | Whiteboard | Browser MediaPipe HandLandmarker, canvas, classic worker and synchronized strokes. `static/air-draw.js`, `static/hand-worker.js`, `static/gesture.mjs` |
 | Identity and attendance | InsightFace buffalo_l, ONNX Runtime, OpenCV. `classroom/face_demo.py`, `classroom/vision.py`, `classroom/hold.py`, `classroom/participation.py`, `classroom/session_state.py` |
 | Interface | `templates/classroom/`, `templates/registration/`, `static/meeting.css`, `static/live.js`. Visible dashboard regions refresh about every three seconds. |
@@ -94,18 +94,23 @@ G-Gaze is a two-role virtual classroom for MCA and MBA, semesters 1–4. The goa
 
 See ROUND7.md for the test method. The prior Round 6 archive is available in commit `0b8c9f4`. Continue with physical acceptance and investigation of relay delay before declaring readiness.
 
+### Round 8 — Q20 central media hub
+
+20. The user chose 10–30 participants and accepted a self-hosted LiveKit SFU, teacher and active speaker with a selectable grid, and unified startup. The previous release is commit `8cfefaf`. Install updated requirements including PyJWT and run `python run.py`. The browser SDK is bundled. The launcher uses livekit-server on PATH or downloads a pinned server on first use on x86-64 Linux. No permanent keys are needed locally. The hub uses ports 7880–7882. An external hub, trusted HTTPS/WSS and network setup are necessary for separate devices. Set room.auto_create to false on an external SFU. Django grants room access after admission, and ending or expiring a class deletes the media room. Legacy mesh and JPEG fallback require explicit legacy startup. Prior rounds describe earlier behavior.
+
 ## Ubuntu setup and data safety
 
 Last known main laptop path is `~/FINALE/G-Gaze_Integrated_Classroom/g_gaze`. The user previously used VS Code, Python 3.13.3, Django 5.2.18, Daphne 4.2.3 and `.venv`. Cloud testing used Python 3.12.14, Django 5.2.20, Daphne 4.2.3 and Chromium. Older copies exist under `~/G_Gaze_Complete_Project V1/`, `~/G-Gaze_Classroom_Updated` and `~/G-Gaze_Backup`. Verify the path and interpreter before diagnosing a failure.
 
 1. Finish live classes and stop the correct server with Ctrl+C. Ctrl+Z suspends it. If port 8000 is busy, identify the process first.
-2. Back up the entire working directory, including hidden files. Extract Round 7 separately and merge its inner `g_gaze/` contents into the correct working folder. Preserve `.env`, `db.sqlite3`, `media/`, `.venv/` and licensed model weights.
+2. Back up the entire working directory, including hidden files. Extract Round 8 separately and merge its inner `g_gaze/` contents into the correct working folder. Preserve `.env`, `db.sqlite3`, `media/`, `.venv/` and licensed model weights.
 3. Activate the existing virtual environment. For a fresh environment create it with `python3 -m venv .venv` and install `python -m pip install -r requirements.txt`. The cloud build needed `CC=gcc CXX=g++` when clang++ was unavailable.
 4. From the directory containing `manage.py`, run the following after checking configuration.
 
 ```bash
 cd ~/FINALE/G-Gaze_Integrated_Classroom/g_gaze
 source .venv/bin/activate
+python -m pip install -r requirements.txt
 python -V
 python manage.py showmigrations classroom
 python manage.py migrate
@@ -114,9 +119,9 @@ python manage.py diagnose
 python run.py
 ```
 
-Open `http://127.0.0.1:8000/` in Chrome or Edge. Allow camera and microphone. Refresh both browsers with Ctrl+Shift+R. The launcher starts the server and notification/expiry worker. If using runserver separately, also run `python manage.py send_notifications --watch` in the same environment.
+Open `http://127.0.0.1:8000/` in Chrome or Edge. Allow camera and microphone. Refresh both browsers with Ctrl+Shift+R. The launcher starts Django, LiveKit and the notification/expiry worker. Plain runserver without LiveKit settings uses legacy mode. If using runserver separately, also run `python manage.py send_notifications --watch` in the same environment.
 
-**Migration history.** 0006 drawing permissions, 0007 participation, 0008 cohorts, 0009 admission numbers, 0010 email codes and 0011 schedule updates. None of Rounds 5–7 adds no migration. Migration 0008 reconstructs missing intake years and historical rosters from available dates. It is forward-only. Review legacy records, especially January transitions. Restore the whole backup for rollback. A disposable migration test preserved 2 accounts, 3 subjects, 7 classes, 5 attendance marks and 577 stroke segments from the original backup.
+**Migration history.** 0006 drawing permissions, 0007 participation, 0008 cohorts, 0009 admission numbers, 0010 email codes and 0011 schedule updates. Rounds 5–8 require no new migrations. Migration 0008 reconstructs missing intake years and historical rosters from available dates. It is forward-only. Review legacy records, especially January transitions. Restore the whole backup for rollback. A disposable migration test preserved 2 accounts, 3 subjects, 7 classes, 5 attendance marks and 577 stroke segments from the original backup.
 
 ## Private configuration checklist
 
@@ -126,6 +131,8 @@ Open `http://127.0.0.1:8000/` in Chrome or Edge. Allow camera and microphone. Re
 - **Deployment.** Localhost links work only on the same device. Set `PUBLIC_BASE_URL` to a reachable HTTPS address before remote invitations. The proposed domain g-gaze.in was never confirmed owned. Check HTTPS, secure WebSockets, ICE/TURN, database and worker configuration before deployment.
 
 ## Evidence and next acceptance checks
+
+**Round 8 cloud run** — 78 Django tests passed with model fixtures. Three synthetic Chromium sessions received hub audio and video, switched layouts, synchronized drawing, revoked permission, restarted the camera and closed the class. Two six-second remote video measurements showed estimated medians of 169 and 257 ms with 52 and 23 frame callbacks. Delivery was variable. A separate native test connected one synthetic 320×180 video and audio publisher with 29 subscribers. All 29 decoded both streams and an old join token failed after deletion. Test 30 active cameras, concurrent face verification, sustained playback and real cross-network devices separately. See ROUND8.md for commands.
 
 **Round 7 cloud run** — Django 5.2.20 in the existing virtual environment passed all 75 tests. Real model comparisons with controlled motion and clock passed through final attendance, reporting and student privacy. Real blink and head movement acceptance remains open. Three Chromium clients passed permission changes and synchronized controlled drawing in isolation. The first run under simultaneous model testing missed the six-second board deadline. Eight-second compatibility samples from capture to remote image load gave 715 ms median with tracking off (7 frames) and 349 ms with tracking on (14 frames). These short runs do not isolate tracking overhead. Direct WebRTC and physical device delay remain unverified.
 
@@ -176,4 +183,4 @@ Other focused browser scripts are `round1.cjs`, `round2.cjs`, `round3.cjs` and `
 
 ### Record the next finding
 
-Use Bug 20 only after reproduction. Record the build, test environment, roles, preconditions, steps, expected and actual results, affected modules, evidence, decision, patch, regression result and remaining real-device checks. Reopen a known issue under its original number if it regresses. Redact credentials and personal data. Keep the next release cumulative.
+Use Bug 21 only after reproduction. Record the build, test environment, roles, preconditions, steps, expected and actual results, affected modules, evidence, decision, patch, regression result and remaining real-device checks. Reopen a known issue under its original number if it regresses. Redact credentials and personal data. Keep the next release cumulative.
