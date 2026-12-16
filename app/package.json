@@ -1,0 +1,1 @@
+{"private":true,"description":"Optional browser smoke tests only; Node is not required to run Django","devDependencies":{"playwright":"^1.60.0"}}

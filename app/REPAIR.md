@@ -1,0 +1,5 @@
+Stop the server, then unpack the g_gaze directory over the existing code. The archive excludes the database, .env, media, and virtual environment. Activate your existing environment, run python manage.py migrate, then python run.py. Reload any already-open classroom tabs.
+
+A teacher can end a live class inside the meeting or directly from its subject page. Leaving temporarily allows rejoining. The room checks in every 20 seconds while the teacher is connected. After 30 minutes without a host check-in, the next authenticated classroom page or state request closes the session. Older live sessions use their actual start time, falling back to their scheduled time when missing.
+
+Repair verification: 38 Django tests passed; the real face fixture was skipped. Chromium verified teacher/student entry with the hand library blocked, ending from the subject page, no ended-room Rejoin link, and redirection from a saved meeting URL. The separate three-client walkthrough tested media, board sharing and reconnection with simulated cameras.

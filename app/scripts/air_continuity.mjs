@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {AirPen} from '../static/air-draw.js';
+let ms=1000;
+globalThis.performance={now:()=>ms};
+const events=[];
+const ctx={clearRect(){},arc(){},beginPath(){},stroke(){}};
+const pen=new AirPen({videoWidth:640,videoHeight:480},{getContext:()=>ctx},
+  (p,down)=>events.push({p,down}),()=>{});
+pen.active=true;
+pen.setMode('draw');
+function frame(x,thumbOffset=.15){
+  const hand=Array.from({length:21},()=>({x:.5,y:.5}));
+  hand[5].x=.4;
+  hand[17].x=.6;
+  hand[8]={x,y:.25};
+  hand[4]={x:x+thumbOffset,y:.25};
+  pen.process(hand);
+}
+frame(.3);
+assert.deepEqual(events.at(-1),{p:[.7,.25],down:true});
+events.length=0;
+ms+=35;
+pen.process();
+ms+=35;
+frame(.32);
+assert.equal(events.length,1);
+assert.ok(events[0].down);
+ms+=30;frame(.34,.04);
+assert.equal(events.at(-1).down,false);
+ms+=30;frame(.36,.06);
+assert.equal(events.at(-1).down,false);
+ms+=30;frame(.38);
+assert.ok(events.at(-1).down);
+ms+=180;pen.process();
+assert.deepEqual(events.at(-1),{p:null,down:false});
+ms+=30;frame(.42);
+assert.deepEqual(events.at(-2),{p:null,down:false});
+ms+=30;frame(.90);
+assert.deepEqual(events.at(-2),{p:null,down:false});
+console.log('PASS mirrored mapping, dropout, pinch hysteresis, long loss and jump reset');

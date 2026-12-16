@@ -1,0 +1,13 @@
+Django>=5.2,<5.3
+channels[daphne]>=4.2,<5
+channels-redis>=4.2,<5
+opencv-python-headless>=4.10,<5
+numpy>=2,<3
+Pillow>=11,<13
+python-dotenv>=1,<2
+
+insightface==0.7.3
+onnxruntime>=1.18,<2
+onnx>=1.16,<2
+
+PyJWT>=2.10,<3

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('../static/meeting.js',import.meta.url),'utf8');
+const handler=source.slice(source.indexOf("window.addEventListener('keydown'"),source.indexOf('air.onFailure='));
+let callback,starts=0,opens=0;
+const air={active:false,mode:null,setMode(mode){this.mode=mode;}};
+const cfg={host:true};
+const context={air,cfg,displayTools:()=>{},joined:true,drawing:false,window:{addEventListener:(name,fn)=>callback=fn},showBoard:()=>opens++,startAir:()=>{starts++;air.active=true;return true;},toggleTool:tool=>air.mode=air.mode===tool?null:tool};
+vm.runInNewContext(handler,context);
+const press=(key,extra={})=>callback({key,target:{closest:()=>null},preventDefault(){},...extra});
+press('d');assert.equal(starts,1);assert.equal(opens,1);assert.equal(air.mode,'draw');
+press('e');assert.equal(air.mode,'erase');press('e',{repeat:true});assert.equal(air.mode,'erase');press('k');assert.equal(air.mode,null);press('k');assert.equal(air.mode,null);press('d');assert.equal(air.mode,'draw');press('d');assert.equal(air.mode,null);
+air.active=false;cfg.host=false;press('d');assert.equal(starts,1);
+context.drawing=true;press('d',{target:{closest:()=>true}});assert.equal(starts,1);
+context.joined=false;press('d');assert.equal(starts,1);
+context.joined=true;press('d');assert.equal(starts,2);
+console.log('PASS keyboard activation, tool switching, pause, permission, input and join guards');

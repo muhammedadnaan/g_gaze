@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block content %}<a class="back" href="{% url 'semester' subject.semester %}?year={{ subject.admission_year }}">← Semester {{ subject.semester }}</a><div class="page-heading"><div><span class="eyebrow">{{ subject.department }} · {{ subject.admission_year }} intake · SEMESTER {{ subject.semester }}</span><h1>{{ subject.name }}</h1>{% if not subject.archived %}<a href="{% url 'rename_subject' subject.pk %}">Rename subject</a>{% endif %}</div><a class="button secondary" href="{% url 'subject_reports' subject.semester subject.pk %}">Subject attendance</a></div><div class="dashboard-grid"><section><h2>Your classes</h2>{% include 'classroom/class_cards.html' %}</section>{% if not subject.archived %}<aside class="panel"><h2>Schedule a class</h2><p class="muted small">The class appears immediately. Invitations go out after 10 seconds. Edits during that time are included in the first email.</p><p class="muted small">Automatic attendance requires at least 60% of the actual class duration and successful face verification.</p><form id="scheduleForm" method="post">{% csrf_token %}{{ form.as_p }}<button class="primary full">Schedule class</button></form></aside>{% endif %}</div>{% if not subject.archived %}<form method="post" action="{% url 'delete_subject' subject.pk %}" onsubmit="return confirm('Remove this subject and cancel its scheduled classes? Completed attendance will be kept.')">{% csrf_token %}<button class="button secondary">Delete subject</button></form>{% endif %}<script>
+const scheduleForm=document.getElementById('scheduleForm');
+if(scheduleForm){
+  const button=scheduleForm.querySelector('button');
+  scheduleForm.addEventListener('submit',event=>{
+    if(button.disabled){event.preventDefault();return;}
+    button.disabled=true;
+    button.textContent='Scheduling…';
+  });
+  window.addEventListener('pageshow',()=>{button.disabled=false;button.textContent='Schedule class';});
+}
+</script>{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block content %}
+<a class="back" href="{% url 'subject' session.subject_id %}">← {{ session.subject.name }}</a>
+<h1>{{ session.title }}</h1><p>Class attendance · {{ session.scheduled_at|date:'d M Y, g:i A' }}</p>
+<p>Minimum connected time {{ session.minimum_percent }}%. Manual approval overrides both checks and records your reason.</p>
+<table><thead><tr><th>Student</th><th>Admission number</th><th>Verification</th><th>Connected</th><th>Attendance</th></tr></thead><tbody>
+{% for student in students %}<tr><td>{{ student.user.first_name|default:student.user.username }}</td><td>{{ student.admission_number|default:'—' }}</td>
+<td>{{ student.check }}</td><td>{{ student.time|default:'—' }}</td><td>
+{% if student.present %}Present
+{% if student.record.reason %}<p>Approved by {{ student.record.approved_by }} · {{ student.record.verified_at }} · {{ student.record.reason }}</p>{% endif %}
+{% else %}Absent<p>{{ student.explanation }}</p>
+{% if student.time %}<details><summary>Approve manually</summary>
+<form method="post" action="{% url 'approve' session.pk student.user_id %}">{% csrf_token %}
+<label>Reason <input name="reason" required maxlength="500"></label><button class="button">Mark present</button></form></details>{% endif %}
+{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No students in this semester.</td></tr>{% endfor %}
+</tbody></table>{% endblock %}

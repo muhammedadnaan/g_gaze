@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<a class="back" href="{% url 'subject' subject.pk %}">← {{ subject.name }}</a>
+<section class="panel auth wide"><h1>{{ title }}</h1>
+<p class="muted">{% if title == 'Rename subject' %}The new name will appear on dashboards and unsent invitations. Renaming alone sends no email.{% else %}Corrections in the first 10 seconds are included in the invitation. Later edits send an update to students. The attendance requirement for this class is unchanged.{% endif %}</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<button class="primary full">Save changes</button></form></section>
+{% endblock %}

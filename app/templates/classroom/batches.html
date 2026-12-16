@@ -1,0 +1,4 @@
+<p class="muted">Admission year <strong>{{ year }}</strong></p>
+{% if years|length > 1 %}<nav aria-label="Admission years" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+{% for y in years %}<a class="button {% if y != year %}secondary{% endif %}" href="?year={{ y }}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}–{{ y|add:"2" }}</a>{% endfor %}
+</nav>{% endif %}

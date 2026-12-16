@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block content %}
+<section class="panel auth wide">
+<a href="{% url 'login' %}">← Sign in</a>
+<h1>{% if reset %}Reset password{% else %}Create a {{ role }} account{% endif %}</h1>
+{% if stage == 'code' %}<p>If eligible, you’ll receive a code by email. It expires after five minutes or five incorrect attempts.</p>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<button class="primary full">{% if stage == 'password' %}Update password{% elif stage == 'code' %}Verify code{% else %}Send code{% endif %}</button></form>
+{% if stage == 'code' %}<form method="post">{% csrf_token %}
+<button name="action" value="resend" class="secondary">Resend after 60 seconds</button>
+<button name="action" value="restart" class="secondary">Change email</button></form>{% endif %}
+</section>{% endblock %}

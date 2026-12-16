@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}
+<section class="page-heading"><div><span class="eyebrow">{{ user.profile.department }} · {{ user.profile.admission_year }} intake · Semester {{ user.profile.semester }}</span><h1>Your classes</h1></div></section>
+<h2>Live and scheduled</h2>{% include 'classroom/class_cards.html' with classes=upcoming %}
+<h2>Class history</h2>{% include 'classroom/class_cards.html' with classes=history %}
+{% endblock %}
