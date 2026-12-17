@@ -47,3 +47,18 @@ With Playwright and Chromium installed:
     python scripts/browser_smoke.py
 
 For real-face fixture checks, configure the permitted model and set GAZE_VISION_FIXTURES as described in README.md.
+
+
+# Round 15 — tested incremental Air Pen update
+Base: supplied Round 14 archive, integrity checked.
+Changes: stronger motion-adaptive filter; worker capture width adapts between 320 and 480 pixels (never upscales); stale frames remain rejected at 200 ms; fallback after six consecutive stale frames rather than three; short missed detection tolerance 180 ms, with recovery limited by time and displacement; cache-busted imports.
+Fresh Node tests: nine suites passed (eight existing plus round15_precision). Synthetic mean horizontal errors at 15/30/60 FPS: 4.73/7.61/10.33 pixels; previous 5.86/9.24/12.27 as reported in earlier review, not independently rerun here.
+Python syntax: all files parsed. Django runtime, browser, physical camera, network latency and cross-device tests not performed.
+Not implemented: automatic calibration, multi-hand identity locking, curve interpolation, direct-path adaptive resolution. Existing straight-segment renderer and batching retained to avoid untested changes to shared board protocol. This is an incremental release, not full completion of the proposed scope.
+No database migrations or backend changes. Keep old .env and database backed up; do not run both servers on same ports.
+
+
+# Round 16 — remote media and participant status (beta)
+Changes: automatic LiveKit subscriptions, disable adaptive stream pausing, attach camera tracks independently of signaling, check frame progress, avatar silhouettes, camera/mic indicators on tiles and text in People panel. Focus view retains subscriptions (higher bandwidth). No backend or attendance policy changes.
+Tests: all 10 scripts/*.mjs passed, including new mocked hub regression. Python AST syntax checks passed (52 files); meeting.js and hub.js Node syntax checks passed. Django, real LiveKit browser integration, physical camera and separate-device tests not run. Exact original root cause not established. Status is based on signaling, publication and playback progress; waiting for video is not proof of network failure. Camera unavailable vs intentional off is not fully distinguished. Round 15 pending calibration/hand locking/curve interpolation remain pending.
+Run existing scripts/hub.cjs with configured test server and Playwright; verify actual camera toggles, audio, whiteboard, reconnect and all remote views. Do not use production accounts for browser smoke tests.

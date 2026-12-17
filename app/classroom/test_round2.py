@@ -49,9 +49,26 @@ class RoundTwoTests(TestCase):
         self.assertEqual(self.client.post(self.url,{'reason':'Camera failed'}).status_code,302)
         self.client.post(self.url,{'reason':'Changed'})
         row=Attendance.objects.get()
-        self.assertEqual(row.reason,'Camera failed')
+        self.assertEqual(row.reason,'Changed')
         self.assertEqual(row.approved_by,self.users['teacher'])
-        self.assertContains(self.client.get(f'/class-report/{self.room.pk}/'),'Camera failed')
+        self.assertContains(self.client.get(f'/class-report/{self.room.pk}/'),'Changed')
+
+    def test_edit_without_admission(self):
+        self.a.delete()
+        self.client.force_login(self.users['teacher'])
+        self.room.status='started'
+        self.room.ended_at=None
+        self.room.save()
+        self.assertEqual(self.client.post(self.url,{'reason':'In room'}).status_code,302)
+        self.assertContains(self.client.get(f'/class-report/{self.room.pk}/'),'In room')
+        self.room.status='ended'
+        self.room.ended_at=timezone.now()
+        self.room.save()
+        self.assertEqual(self.client.post(self.url,{'mark':'absent','reason':'Correction'}).status_code,302)
+        self.assertFalse(self.client.get(f'/class-report/{self.room.pk}/').context['students'][0].present)
+        self.assertEqual(Attendance.objects.get().method,'manual-absent')
+        self.client.post(self.url,{'mark':'present','reason':'Confirmed'})
+        self.assertEqual(Attendance.objects.get().method,'manual')
 
     def test_motion(self):
         state={}

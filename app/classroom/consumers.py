@@ -100,7 +100,7 @@ class MeetingConsumer(JsonWebsocketConsumer):
         if not isinstance(data, dict):
             return
         kind = data.get('kind')
-        if settings.LIVEKIT_URL and kind in ('relay_audio','relay_video','mode','signal','relay_request'):
+        if settings.LIVEKIT_URL and kind in ('mode','signal','relay_request'):
             return
         if kind in ('relay_video','relay_audio'):
             if not self.relay_permitted():
@@ -133,7 +133,7 @@ class MeetingConsumer(JsonWebsocketConsumer):
             if self.active:
                 return
             hub_config = None
-            if settings.LIVEKIT_URL:
+            if settings.LIVEKIT_URL and self.session.media_mode!='relay':
                 from . import hub
                 try:
                     hub_config = hub.provision(self.room_id,self.peer,self.identity()['name'])
@@ -152,6 +152,14 @@ class MeetingConsumer(JsonWebsocketConsumer):
             self.broadcast({'kind': 'peer', **self.identity()})
             return
         if not self.active:
+            return
+        if kind=='hub_failure' and settings.LIVEKIT_URL and settings.RELAY_ENABLED:
+            if not self.host:
+                if not self.limited(kind,15):
+                    self.broadcast({'kind':'relay_request',**self.identity()})
+                return
+            Session.objects.filter(pk=self.room_id,status='started').update(media_mode='relay')
+            self.broadcast({'kind':'mode','mode':'relay'})
             return
         if kind == 'presence_pause' and not self.host:
             pause(self.room_id, self.user.pk, self.peer)

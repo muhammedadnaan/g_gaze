@@ -18,17 +18,13 @@ export class Relay {
     this.pending.set(seq,{kind,time:performance.now()});
     return true;
   }
-  async unlock() { if(!this.ctx)this.ctx=new AudioContext({sampleRate:16000});await this.ctx.resume(); }
+  async unlock() { if(!this.ctx)this.ctx=new AudioContext();await this.ctx.resume(); }
   async start(stream) {
-    this.stop();const generation=this.generation;this.running=true;await this.unlock();if(generation!==this.generation)return;
-    if(stream.getAudioTracks().length){
-      await this.ctx.audioWorklet.addModule('/static/pcm-worklet.js');
-      if(!this.running||generation!==this.generation)return;
-      this.source=this.ctx.createMediaStreamSource(stream);
-      this.node=new AudioWorkletNode(this.ctx,'pcm-capture');
-      this.node.port.onmessage=e=>{if(!this.running||!stream.getAudioTracks().some(t=>t.enabled&&t.readyState==='live'))return;const bytes=new Uint8Array(e.data);let str='';for(const b of bytes)str+=String.fromCharCode(b);if(this.transmit('relay_audio',btoa(str)))this.stats.audioSent++;};
-      this.source.connect(this.node);this.silent=this.ctx.createGain();this.silent.gain.value=0;this.node.connect(this.silent).connect(this.ctx.destination);
-    }
+    this.stop();const generation=this.generation;this.running=true;
+    // Video must start even if audio permission or playback is blocked.
+    this.startAudio(stream,generation).catch(()=>{
+      if(generation===this.generation)this.onAudioError?.();
+    });
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
     let encoding=false,lastFrame=-1;
     const live=()=>this.running&&generation===this.generation&&
@@ -53,6 +49,17 @@ export class Relay {
         reader.readAsDataURL(blob);
       },'image/jpeg',.5);
     },180);
+  }
+  async startAudio(stream,generation){
+    await this.unlock();if(generation!==this.generation)return;
+    if(stream.getAudioTracks().length){
+      await this.ctx.audioWorklet.addModule('/static/pcm-worklet.js');
+      if(!this.running||generation!==this.generation)return;
+      this.source=this.ctx.createMediaStreamSource(stream);
+      this.node=new AudioWorkletNode(this.ctx,'pcm-capture');
+      this.node.port.onmessage=e=>{if(!this.running||!stream.getAudioTracks().some(t=>t.enabled&&t.readyState==='live'))return;const bytes=new Uint8Array(e.data);let str='';for(const b of bytes)str+=String.fromCharCode(b);if(this.transmit('relay_audio',btoa(str)))this.stats.audioSent++;};
+      this.source.connect(this.node);this.silent=this.ctx.createGain();this.silent.gain.value=0;this.node.connect(this.silent).connect(this.ctx.destination);
+    }
   }
   receive(m) {
     if(m.kind==='relay_ack'){this.pending.delete(m.seq);return;}

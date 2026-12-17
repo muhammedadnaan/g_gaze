@@ -41,7 +41,7 @@ def dashboard(request):
         return render(request,'classroom/teacher.html',{'semesters':range(1,5)})
     sessions = Session.objects.filter(subject__department=p.department, subject__semester=p.semester,subject__admission_year=p.admission_year).select_related('subject')
     history = request.user.eligible_sessions.filter(status='ended').select_related('subject').annotate(
-        own_present=Exists(Attendance.objects.filter(session_id=OuterRef('pk'), student=request.user))
+        own_present=Exists(Attendance.objects.filter(session_id=OuterRef('pk'), student=request.user).exclude(method='manual-absent'))
     ).order_by('-ended_at')
     return render(request,'classroom/student.html',{'upcoming':sessions.filter(status__in=['scheduled','started']).order_by('scheduled_at'), 'history':history})
 
@@ -171,9 +171,9 @@ def delete_subject(request,pk):
 
 @teacher_only
 def session_report(request,room_id):
-    session=get_object_or_404(Session.objects.select_related('subject'),pk=room_id,subject__teacher=request.user,status='ended')
+    session=get_object_or_404(Session.objects.select_related('subject'),pk=room_id,subject__teacher=request.user,status__in=['started','ended'])
     students=Profile.objects.filter(user__eligible_sessions=session).select_related('user').annotate(
-        present=Exists(Attendance.objects.filter(session=session,student_id=OuterRef('user_id')))
+        present=Exists(Attendance.objects.filter(session=session,student_id=OuterRef('user_id')).exclude(method='manual-absent'))
     ).order_by('user__first_name','user__username')
     records={a.student_id:a for a in Attendance.objects.filter(session=session).select_related('approved_by')}
     admissions={a.student_id:a for a in Admission.objects.filter(session=session,state='admitted').prefetch_related('connections')}
@@ -204,15 +204,17 @@ def session_report(request,room_id):
 @teacher_only
 @transaction.atomic
 def approve(request, room_id, student_id):
-    room=get_object_or_404(Session.objects.select_for_update(),pk=room_id,status='ended',subject__teacher=request.user)
-    get_object_or_404(Admission,session=room,state='admitted',student_id=student_id,student__eligible_sessions=room,
-        student__profile__role='student',student__profile__semester=room.subject.semester,
-        student__profile__department=room.subject.department)
+    room=get_object_or_404(Session.objects.select_for_update(),pk=room_id,
+        status__in=['started','ended'],subject__teacher=request.user)
+    get_object_or_404(room.roster,pk=student_id,profile__role='student')
     reason=request.POST.get('reason','').strip()
-    if not 1 <= len(reason) <= 500:
-        return JsonResponse({'error':'A reason of 1–500 characters is required.'},status=400)
-    Attendance.objects.get_or_create(session=room,student_id=student_id,
-        defaults=dict(method='manual',approved_by=request.user,reason=reason,confidence=0))
+    mark=request.POST.get('mark','present')
+    if mark not in ('present','absent') or not 1 <= len(reason) <= 500:
+        return JsonResponse({'error':'Choose present or absent and enter a reason of 1–500 characters.'},status=400)
+    # Keep an explicit absence so finalization cannot re-award attendance.
+    Attendance.objects.update_or_create(session=room,student_id=student_id,
+        defaults=dict(method='manual' if mark=='present' else 'manual-absent',
+                      approved_by=request.user,reason=reason,confidence=0,verified_at=timezone.now()))
     return redirect('session_report',room_id=room.pk)
 
 @login_required
@@ -308,7 +310,7 @@ def reports(request,number,subject_id=None):
     students=Profile.objects.filter(Q(role='student',department=department,semester=number,admission_year=year) |
         Q(user__eligible_sessions__in=conducted)).select_related('user').distinct()
     totals=dict(conducted.values('roster').annotate(n=Count('pk')).values_list('roster','n'))
-    counts=dict(Attendance.objects.filter(session__in=conducted, session__roster=F('student_id')).values('student_id').annotate(n=Count('id')).values_list('student_id','n'))
+    counts=dict(Attendance.objects.filter(session__in=conducted, session__roster=F('student_id')).exclude(method='manual-absent').values('student_id').annotate(n=Count('id')).values_list('student_id','n'))
     rows=[]
     for p in students:
         total=totals.get(p.user_id,0)

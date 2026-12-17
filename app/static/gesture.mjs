@@ -27,7 +27,7 @@ export class Tracker {
       this.velocity=raw.map((v,i)=>a*(v-this.raw[i])/dt+(1-a)*this.velocity[i]);
       // Catch up on deliberate motion without amplifying small stationary tremors.
       const lag=length(raw.map((v,i)=>v-this.point[i]));
-      const gain=alpha(1.2+6*length(this.velocity)+Math.min(24,380*Math.max(0,lag-.004)),dt);
+      const gain=alpha(1.2+8*length(this.velocity)+Math.min(32,480*Math.max(0,lag-.004)),dt);
       if(lag>.0025) this.point=raw.map((v,i)=>gain*v+(1-gain)*this.point[i]);
     }
     this.raw=raw;this.time=time;this.action=action;

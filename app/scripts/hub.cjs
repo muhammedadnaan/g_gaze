@@ -97,6 +97,30 @@ const BASE=process.env.GAZE_TEST_BASE_URL||'http://127.0.0.1:8000';
  await s.waitForFunction(()=>document.querySelector('#localVideo').srcObject.getVideoTracks()[0]?.readyState==='live');
  await t.waitForFunction(()=>[...document.querySelectorAll('#videos .video-tile:not(.self) video')].filter(v=>v.srcObject?.getVideoTracks().some(track=>track.readyState==='live')).length===2);
  await Promise.all([t,third].map(checkGrid));
+ if(process.env.TEST_FALLBACK){
+   await s.evaluate(async()=>{
+     const {ClassroomHub}=await import('/static/hub.js?v=round17');
+     const render=ClassroomHub.prototype.render;
+     ClassroomHub.prototype.render=function(){
+       ClassroomHub.prototype.render=render;
+       this.room.disconnect(false);
+     };
+   });
+   for(const page of [t,s,third]){
+     await page.waitForFunction(()=>document.querySelector('#modePill').textContent==='Compatibility');
+     await page.waitForFunction(()=>[...document.querySelectorAll('#videos img')].filter(i=>i.naturalWidth&&i.getBoundingClientRect().width&&getComputedStyle(i).visibility==='visible').length===2);
+   }
+   const visibleCount=(page,count)=>page.waitForFunction(n=>[...document.querySelectorAll('#videos img')].filter(i=>i.naturalWidth&&i.getBoundingClientRect().width&&getComputedStyle(i).visibility==='visible').length===n,count);
+   await third.locator('#cam').click();
+   await s.locator('#cam').click();
+   await Promise.all([visibleCount(t,0),visibleCount(s,1),visibleCount(third,1)]);
+   await t.locator('#cam').click();
+   await visibleCount(s,0);
+   await s.locator('#cam').click();
+   await Promise.all([visibleCount(t,1),visibleCount(s,0),visibleCount(third,1)]);
+   console.log('PASS teacher-only then student-only camera after failure');
+   console.log('PASS disconnected hub switched all six remote views to relay');
+ }
  t.on('dialog',d=>d.accept());
  await t.locator('#end').click();
  for(const page of [t,s,third])await page.locator('#finished').waitFor({state:'visible'});

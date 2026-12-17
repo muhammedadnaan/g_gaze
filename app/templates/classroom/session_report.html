@@ -5,11 +5,15 @@
 <table><thead><tr><th>Student</th><th>Admission number</th><th>Verification</th><th>Connected</th><th>Attendance</th></tr></thead><tbody>
 {% for student in students %}<tr><td>{{ student.user.first_name|default:student.user.username }}</td><td>{{ student.admission_number|default:'—' }}</td>
 <td>{{ student.check }}</td><td>{{ student.time|default:'—' }}</td><td>
-{% if student.present %}Present
-{% if student.record.reason %}<p>Approved by {{ student.record.approved_by }} · {{ student.record.verified_at }} · {{ student.record.reason }}</p>{% endif %}
-{% else %}Absent<p>{{ student.explanation }}</p>
-{% if student.time %}<details><summary>Approve manually</summary>
+{% if student.present %}Present{% else %}Absent{% if not student.record %}<p>{{ student.explanation }}</p>{% endif %}{% endif %}
+{% if student.record.reason %}<p>Updated by {{ student.record.approved_by }} · {{ student.record.verified_at }} · {{ student.record.reason }}</p>{% endif %}
+<details><summary>Edit attendance</summary>
 <form method="post" action="{% url 'approve' session.pk student.user_id %}">{% csrf_token %}
-<label>Reason <input name="reason" required maxlength="500"></label><button class="button">Mark present</button></form></details>{% endif %}
-{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No students in this semester.</td></tr>{% endfor %}
+<label>Attendance <select name="mark" required>
+<option value="present" {% if student.present %}selected{% endif %}>Present</option>
+<option value="absent" {% if not student.present %}selected{% endif %}>Absent</option>
+</select></label>
+<label>Reason <input name="reason" value="{{ student.record.reason|default:'' }}" required maxlength="500"></label>
+<button class="button">Save attendance</button></form></details>
+</td></tr>{% empty %}<tr><td colspan="5">No students in this semester.</td></tr>{% endfor %}
 </tbody></table>{% endblock %}

@@ -1,13 +1,35 @@
 import {choose,profiles,constraints as qualityConstraints} from './quality.mjs?v=r6';
 let qualityIndex=2, adjusting=false, faceComplete=false;
-import {Relay} from './relay.js?v=round7';
-import {AirPen} from './air-draw.js?v=round14';
+import {Relay} from './relay.js?v=round17';
+import {AirPen} from './air-draw.js?v=round17';
 const $=id=>document.getElementById(id),cfg=JSON.parse($('meeting-config').textContent),base=`/meet/${cfg.room}/`,csrf=document.querySelector('[name=csrfmiddlewaretoken]').value;
 let socket,peer,joined=false,wanted=false,closed=false,mode=cfg.mode,drawing=cfg.drawing,version=cfg.boardVersion,mediaBusy=false,faceBusy=false,monitor,analyser,meterSource,reconnectTimer;
 const stream=new MediaStream(),peers=new Map(),seen=new Set();let mediaErrors=[];
 const local=$('localVideo');local.srcObject=stream;const notice=text=>{$('status').textContent=text;$('status').classList.toggle('hidden',!text);};
-const hub=cfg.mode==='hub'?new (await import('./hub.js?v=round14')).ClassroomHub(peers,stream,cfg.host,notice,online=>{if(joined&&!cfg.host)send({kind:online?'presence':'presence_pause'});}):null;
-if(hub)$('modePill').textContent='Media hub';
+let hub=cfg.mode==='hub'?new (await import('./hub.js?v=round17')).ClassroomHub(peers,stream,cfg.host,notice,online=>{if(joined&&!cfg.host)send({kind:online?'presence':'presence_pause'});}):null;
+if(hub){
+  $('modePill').textContent='Media hub';
+  hub.onFailure=requestRelay;
+}
+function requestRelay(){
+  if(!joined||!hub||!cfg.relayEnabled)return;
+  send({kind:'hub_failure'});
+  notice('Media interrupted. Requesting compatibility mode…');
+}
+function leaveHub(){
+  if(!hub)return;
+  hub.grid=true;
+  hub.render();
+  hub.stop();
+  hub=null;
+  $('hubLayout').classList.add('hidden');
+  $('videos').classList.remove('hub-focus');
+  for(const p of peers.values()){
+    p.tile.classList.remove('hub-speaker','hub-teacher','hub-hidden');
+    p.tile.classList.toggle('off',!p.info.media?.video);
+  }
+}
+
 const canSend=kind=>socket?.readyState===1 &&
   socket.bufferedAmount<(kind==='relay_video'?16384:kind==='relay_audio'?65536:350000);
 const send=data=>{
@@ -18,7 +40,8 @@ const send=data=>{
 const checking=()=>!cfg.host&&!cfg.observer&&!faceComplete;
 async function post(path,data){const options={method:'POST',headers:{'X-CSRFToken':csrf}};if(data)options.body=new URLSearchParams(data);const r=await fetch(base+path,options);const body=await r.json().catch(()=>({error:'Request could not be completed.'}));if(!r.ok)throw Error(body.error||'Request could not be completed.');return body;}
 const enabled=kind=>stream.getTracks().some(t=>t.kind===kind&&t.enabled&&t.readyState==='live');
-const relay=new Relay(send,local,(id,url)=>{const p=peers.get(id);if(p){p.image.src=url;p.image.hidden=false;p.video.hidden=true;}},canSend);
+const relay=new Relay(send,local,(id,url)=>{const p=peers.get(id);if(p&&mode==='relay'&&p.info.media?.video!==false){p.tile.classList.remove('off');p.image.src=url;p.image.hidden=false;p.video.hidden=true;}},canSend);
+relay.onAudioError=()=>{notice('Compatibility audio unavailable. Check your microphone or enable sound.');$('enableAudio').classList.remove('hidden');};
 function updateMedia(){hub?.sync();const audio=enabled('audio'),video=enabled('video');for(const id of ['mic','preMic']){$(id).classList.toggle('off',!audio);$(id).setAttribute('aria-pressed',String(audio));$(id).title=audio?'Turn microphone off':'Turn microphone on';}for(const id of ['cam','preCam']){$(id).classList.toggle('off',!video);$(id).setAttribute('aria-pressed',String(video));$(id).title=video?'Turn camera off':'Turn camera on';}$('selfTile').classList.toggle('off',!video);$('selfMedia').textContent=audio?'':'· Muted';if(joined)send({kind:'media_state',audio,video});}
 async function capture(kind,device){
   const constraints=kind==='video'?{video:{...qualityConstraints(qualityIndex,checking()),...(device?{deviceId:{exact:device}}:{})},audio:false}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,...(device?{deviceId:{exact:device}}:{})},video:false};
@@ -34,18 +57,66 @@ async function startMeter(){try{if(!monitor)monitor=new AudioContext();await mon
 setInterval(()=>{let level=0;if(analyser&&enabled('audio')){const b=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(b);level=Math.min(1,Math.sqrt(b.reduce((s,n)=>s+((n-128)/128)**2,0)/b.length)*4);} $('preMeter').value=level;$('settingsMeter').value=level;},100);
 async function listDevices(){if(!navigator.mediaDevices)return;const devices=await navigator.mediaDevices.enumerateDevices();for(const [id,kind,trackKind] of [['cameraSelect','videoinput','video'],['micSelect','audioinput','audio']]){const select=$(id),current=stream.getTracks().find(t=>t.kind===trackKind)?.getSettings().deviceId;select.replaceChildren();for(const d of devices.filter(d=>d.kind===kind)){const o=new Option(d.label||`${trackKind==='video'?'Camera':'Microphone'} ${select.length+1}`,d.deviceId);select.add(o);}if(current)select.value=current;}}
 async function initMedia(){if(mediaBusy)return;mediaBusy=true;mediaErrors=[];if(!navigator.mediaDevices?.getUserMedia){mediaErrors.push('Open this meeting on localhost or HTTPS to use your camera and microphone.');}else{await Promise.all(['video','audio'].map(async kind=>{try{await capture(kind);}catch(e){mediaErrors.push(`${kind==='video'?'Camera':'Microphone'}: ${e.name==='NotAllowedError'?'allow access in your browser, then retry':e.name==='NotFoundError'?'no device found':'device unavailable; close other apps and retry'}.`);}}));await listDevices();} $('deviceMessage').textContent=mediaErrors.join(' ');$('settingsStatus').textContent=mediaErrors.join(' ');updateMedia();mediaBusy=false;if(joined&&mode==='relay')await startRelay();}
-async function toggle(kind){try{await monitor?.resume();await relay.unlock();let track=stream.getTracks().find(t=>t.kind===kind&&t.readyState==='live');if(!track){await capture(kind);if(mode==='relay'&&joined)await startRelay();}else if(kind==='video'){
+async function toggle(kind){try{monitor?.resume().catch(()=>{});relay.unlock().catch(relay.onAudioError);let track=stream.getTracks().find(t=>t.kind===kind&&t.readyState==='live');if(!track){await capture(kind);if(mode==='relay'&&joined)await startRelay();}else if(kind==='video'){
   stopAir();
   stream.removeTrack(track);
   track.stop();
-}else track.enabled=!track.enabled;updateMedia();}catch(e){notice('Allow device access in your browser, then retry in Settings.');}}
+}else track.enabled=!track.enabled;updateMedia();}catch(e){notice(e.name==='NotReadableError'?'Device busy. Close other camera apps or choose another device in Settings.':'Allow device access in your browser, then retry in Settings.');}}
 for(const id of ['mic','preMic'])$(id).onclick=()=>toggle('audio');for(const id of ['cam','preCam'])$(id).onclick=()=>toggle('video');
 for(const id of ['settings','preSettings'])$(id).onclick=async()=>{await listDevices();$('deviceDialog').showModal();};$('closeSettings').onclick=()=>$('deviceDialog').close();$('retryMedia').onclick=initMedia;
 for(const [id,kind] of [['cameraSelect','video'],['micSelect','audio']])$(id).onchange=async e=>{try{await capture(kind,e.target.value);if(joined&&mode==='relay')await startRelay();$('settingsStatus').textContent='Device connected.';}catch(e){$('settingsStatus').textContent='Could not open this device. Choose another or retry.';}};
 $('testSpeaker').onclick=async()=>{await relay.unlock();const osc=relay.ctx.createOscillator(),gain=relay.ctx.createGain();osc.frequency.value=440;gain.gain.value=.08;osc.connect(gain).connect(relay.ctx.destination);osc.start();osc.stop(relay.ctx.currentTime+.3);};
-function addPeer(m){if(m.peer===peer)return null;let p=peers.get(m.peer);if(p){Object.assign(p.info,m);renderPeople();return p;}const tile=document.createElement('div');tile.className='video-tile off';tile.dataset.peer=m.peer;const video=document.createElement('video');video.autoplay=true;video.playsInline=true;const image=document.createElement('img');image.hidden=true;image.alt='Participant video';const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=m.name.slice(0,1).toUpperCase();const name=document.createElement('span');name.className='tile-name';name.textContent=m.name+(m.host?' · Host':'');const audio=document.createElement('audio');audio.autoplay=true;
+function addPeer(m){if(m.peer===peer)return null;let p=peers.get(m.peer);if(p){Object.assign(p.info,m);renderPeople();return p;}const tile=document.createElement('div');tile.className='video-tile off';tile.dataset.peer=m.peer;const video=document.createElement('video');video.autoplay=true;video.playsInline=true;if(hub)video.muted=true;const image=document.createElement('img');image.hidden=true;image.alt='Participant video';const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=m.name.slice(0,1).toUpperCase();avatar.style.setProperty('--avatar-hue',String([...m.name].reduce((a,c)=>a+c.charCodeAt(0),0)%360));const name=document.createElement('span');name.className='tile-name';name.textContent=m.name+(m.host?' · Host':'');const audio=document.createElement('audio');audio.autoplay=true;
 tile.append(video,image,avatar,name,audio);$('videos').append(tile);p={info:m,tile,video,image,audio,remote:new MediaStream(),making:false,ignore:false,setting:false};peers.set(m.peer,p);video.srcObject=p.remote;video.onloadedmetadata=()=>video.play().catch(e=>{if(e.name==='NotAllowedError')$('enableAudio').classList.remove('hidden');});if(mode==='webrtc')createPC(p);renderPeople();return p;}
-function renderPeople(){hub?.render();const list=$('people');list.replaceChildren();for(const info of [{name:cfg.name+' (You)',host:cfg.host,media:{audio:enabled('audio')}},...[...peers.values()].map(p=>p.info)]){const row=document.createElement('div');row.className='person';row.textContent=info.name+(info.host?' · Host':'')+(info.media?.audio?'':' · Muted');list.append(row);}if(!hub)for(const p of peers.values())p.tile.classList.toggle('off',!p.info.media?.video);$('peopleCount').textContent=peers.size+1;}
+function mediaLabel(info,p){
+  const camera=info.media?.video, mic=info.media?.audio;
+  let status=camera===false?'Camera off':camera===true?'Camera on':'Camera unknown';
+  if(p&&hub){
+    const pub=hub.room?.remoteParticipants.get(info.peer)?.getTrackPublication('camera');
+    if(hub.room?.state!=='connected')status='Media reconnecting';
+    else if(pub&&!pub.isMuted)status=p.frameLive?'Camera on · Live':'Camera on · Waiting for video';
+    else if(camera===true)status='Camera on · Waiting for video';
+    else if(pub?.isMuted)status='Camera off';
+  }
+  return `${status} · ${mic===true?'Mic on':mic===false?'Mic off':'Mic unknown'}`;
+}
+function tileStatus(tile,label){
+  let el=tile.querySelector('.media-indicator');
+  if(!el){el=document.createElement('span');el.className='media-indicator';tile.append(el);}
+  if(el.dataset.label===label)return;
+  el.dataset.label=label;el.replaceChildren();
+  const ns='http://www.w3.org/2000/svg';
+  for(const [kind,off] of [['camera',label.includes('Camera off')],['mic',label.includes('Mic off')]]){
+    const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    const path=document.createElementNS(ns,'path');path.setAttribute('d',kind==='camera'?'M3 5h12v14H3zM15 10l6-4v12l-6-4':'M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3Zm-7-3a7 7 0 0 0 14 0M12 19v3m-4 0h8');svg.append(path);
+    if(off){const slash=document.createElementNS(ns,'path');slash.setAttribute('d','M3 3l18 18');svg.append(slash);svg.classList.add('media-off');}
+    el.append(svg);
+  }
+  el.append(document.createTextNode(label));
+}
+function refreshMediaIndicators(){
+  if(!joined)return;
+  hub?.render();
+  tileStatus($('selfTile'),mediaLabel({media:{video:enabled('video'),audio:enabled('audio')}}));
+  for(const p of peers.values()){
+    const now=performance.now(),time=p.video.currentTime;
+    if(time!==p.lastMediaTime){p.lastMediaTime=time;p.lastMediaFrame=now;}
+    p.frameLive=!!p.video.videoWidth&&!p.video.paused&&now-(p.lastMediaFrame??-Infinity)<3000;
+    tileStatus(p.tile,mediaLabel(p.info,p));
+    if(hub&&!p.frameLive)p.tile.classList.add('off');
+    if(hub && p.info.media?.video && !p.frameLive && !p.tile.classList.contains('hub-hidden')){
+      p.waitSince??=now;
+      if(now-p.waitSince>12000){requestRelay();p.waitSince=now;}
+    }else p.waitSince=null;
+  }
+  for(const row of $('people').children){
+    const p=peers.get(row.dataset.peer);
+    const info=p?.info||{media:{video:enabled('video'),audio:enabled('audio')}};
+    const el=row.querySelector('.person-media');if(el)el.textContent=mediaLabel(info,p);
+  }
+}
+setInterval(refreshMediaIndicators,500);
+function renderPeople(){hub?.render();const list=$('people');list.replaceChildren();for(const info of [{name:cfg.name+' (You)',host:cfg.host,media:{audio:enabled('audio'),video:enabled('video')}},...[...peers.values()].map(p=>p.info)]){const row=document.createElement('div');row.className='person';row.textContent=info.name+(info.host?' · Host':'');row.dataset.peer=info.peer||'';const status=document.createElement('small');status.className='person-media';status.textContent=mediaLabel(info,peers.get(info.peer));row.append(status);list.append(row);}if(!hub)for(const p of peers.values())p.tile.classList.toggle('off',!p.info.media?.video);$('peopleCount').textContent=peers.size+1;refreshMediaIndicators();}
 function createPC(p){
   if(p.pc||!joined||mode!=='webrtc')return;
   if(!window.RTCPeerConnection){requestFallback();return;}
@@ -97,11 +168,11 @@ async function startRelay(){try{await relay.start(stream);}catch(e){notice('Comp
 async function setMode(next){if(next===mode&&joined&&((next==='relay'&&relay.running)||(next==='webrtc'&&[...peers.values()].every(p=>p.pc))))return;mode=next;cfg.mode=next;notice('');$('modePill').textContent=next==='relay'?'Compatibility':'Standard';if($('modeSelect'))$('modeSelect').value=next;relay.stop();for(const p of peers.values()){closePC(p);p.image.hidden=true;p.video.hidden=false;}if(joined){if(next==='relay')await startRelay();else for(const p of peers.values())createPC(p);}}
 if($('modeSelect'))$('modeSelect').onchange=e=>send({kind:'mode',mode:e.target.value});
 $('enableAudio').onclick=async()=>{await hub?.room?.startAudio();await relay.unlock();await monitor?.resume();for(const p of peers.values())for(const el of [p.video,p.audio])if(el.srcObject)await el.play().catch(()=>{});$('enableAudio').classList.add('hidden');};
-function enter(m){joined=true;peer=m.peer;drawing=false;version=m.boardVersion;seen.clear();boardCtx.clearRect(0,0,board.width,board.height);for(const s of m.strokes){draw(s);if(s.client_id)seen.add(s.client_id);}$('prejoin').classList.add('hidden');$('live').classList.remove('hidden');$('toolbar').classList.remove('hidden');$('videos').prepend($('selfTile'));local.play().catch(()=>notice('Resume your camera in Settings.'));$('connectionPill').textContent='Connected';setDrawing(m.drawing,m.exceptions);if(hub)hub.connect(m.hub);else setMode(m.mode);updateMedia();renderPeople();if(cfg.host)post('heartbeat/').catch(()=>{});}
-function connect(){if(closed)return;clearTimeout(reconnectTimer);socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/meet/${cfg.room}/`);socket.onmessage=async e=>{const m=JSON.parse(e.data);switch(m.kind){case 'connected':peer=m.peer;$('connectionPill').textContent='Ready';$('join').disabled=false;if(wanted)poll();break;case 'ready':enter(m);break;case 'peer':if(m.peer!==peer){addPeer(m);send({kind:'present',to:m.peer});send({kind:'media_state',audio:enabled('audio'),video:enabled('video')});}break;case 'present':addPeer(m);break;case 'signal':await signal(m);break;case 'media_state':if(m.peer!==peer){addPeer(m);renderPeople();}break;case 'left':{const p=peers.get(m.peer);if(p){closePC(p);p.tile.remove();peers.delete(m.peer);renderPeople();}break;}case 'status':cfg.status=m.status;if(m.status==='ended')finish('The class has ended');else poll();break;case 'requests':case 'admission':poll();break;case 'mode':if(!hub)await setMode(m.mode);break;case 'relay_request':if(!hub&&cfg.host&&mode!=='relay')requestFallback();break;case 'relay_ack':case 'relay_audio':case 'relay_video':relay.receive(m);break;case 'drawing':setDrawing(m.enabled,m.exceptions);break;case 'clear':pendingInk.length=0;version=m.boardVersion;strokePoints=[];lastPoint=null;seen.clear();boardCtx.clearRect(0,0,board.width,board.height);break;case 'stroke':if(m.boardVersion===version&&!seen.has(m.id)){seen.add(m.id);draw(m);}break;case 'error':notice(m.message);break;case 'blocked':if(joined)finish('You no longer have access to this meeting');break;}};socket.onclose=()=>{if(closed)return;joined=false;hub?.stop();stopAir();relay.stop();for(const p of peers.values()){closePC(p);p.tile.remove();}peers.clear();$('connectionPill').textContent='Reconnecting';$('join').disabled=true;reconnectTimer=setTimeout(connect,1500);};socket.onerror=()=>notice('The meeting connection is unavailable. Reconnecting…');}
+function enter(m){joined=true;peer=m.peer;drawing=false;version=m.boardVersion;seen.clear();boardCtx.clearRect(0,0,board.width,board.height);for(const s of m.strokes){draw(s);if(s.client_id)seen.add(s.client_id);}$('prejoin').classList.add('hidden');$('live').classList.remove('hidden');$('toolbar').classList.remove('hidden');$('videos').prepend($('selfTile'));local.play().catch(()=>notice('Resume your camera in Settings.'));$('connectionPill').textContent='Connected';setDrawing(m.drawing,m.exceptions);if(m.mode==="relay")leaveHub();if(hub)hub.connect(m.hub);else setMode(m.mode);updateMedia();renderPeople();if(cfg.host)post('heartbeat/').catch(()=>{});}
+function connect(){if(closed)return;clearTimeout(reconnectTimer);socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/meet/${cfg.room}/`);socket.onmessage=async e=>{const m=JSON.parse(e.data);switch(m.kind){case 'connected':peer=m.peer;$('connectionPill').textContent='Ready';$('join').disabled=false;if(wanted)poll();break;case 'ready':enter(m);break;case 'peer':if(m.peer!==peer){addPeer(m);send({kind:'present',to:m.peer});send({kind:'media_state',audio:enabled('audio'),video:enabled('video')});}break;case 'present':addPeer(m);break;case 'signal':await signal(m);break;case 'media_state':if(m.peer!==peer){addPeer(m);renderPeople();}break;case 'left':{const p=peers.get(m.peer);if(p){closePC(p);p.tile.remove();peers.delete(m.peer);renderPeople();}break;}case 'status':cfg.status=m.status;if(m.status==='ended')finish('The class has ended');else poll();break;case 'requests':case 'admission':poll();break;case 'mode':if(m.mode==='relay')leaveHub();if(!hub)await setMode(m.mode);break;case 'relay_request':if(cfg.host&&mode!=='relay'){if(hub)requestRelay();else requestFallback();}break;case 'relay_ack':case 'relay_audio':case 'relay_video':relay.receive(m);break;case 'drawing':setDrawing(m.enabled,m.exceptions);break;case 'clear':pendingInk.length=0;version=m.boardVersion;strokePoints=[];lastPoint=null;seen.clear();boardCtx.clearRect(0,0,board.width,board.height);break;case 'stroke':if(m.boardVersion===version&&!seen.has(m.id)){seen.add(m.id);draw(m);}break;case 'error':notice(m.message);break;case 'blocked':if(joined)finish('You no longer have access to this meeting');break;}};socket.onclose=()=>{if(closed)return;joined=false;hub?.stop();stopAir();relay.stop();for(const p of peers.values()){closePC(p);p.tile.remove();}peers.clear();$('connectionPill').textContent='Reconnecting';$('join').disabled=true;reconnectTimer=setTimeout(connect,1500);};socket.onerror=()=>notice('The meeting connection is unavailable. Reconnecting…');}
 async function poll(){if(closed)return;try{const r=await fetch(base+'state/');if(!r.ok)throw Error();const state=await r.json();cfg.status=state.status;cfg.observer=!!state.observer;if(state.status==='cancelled'){finish('Class cancelled');return;}if(state.status==='ended'){finish('The class has ended');return;}if(wanted&&!joined&&socket?.readyState===1&&state.status==='started'&&(cfg.host||state.state==='admitted'))send({kind:'hello'});if(!cfg.host){if(state.state==='denied'){wanted=false;$('join').disabled=true;$('joinState').textContent='Your request was declined.';}else if(wanted&&!joined)$('joinState').textContent='Waiting for your teacher to admit you…';if(!joined&&!wanted)$('joinState').textContent=state.status==='started'?'Your teacher will let you in.':'Waiting for the teacher to start.';}else{renderRequests(state.requests||[]);fillStudents(state.identity||[]);const box=$('identityList');box.replaceChildren();for(const item of state.identity||[]){const row=document.createElement('div');row.className='identity-row';const name=document.createElement('strong'),status=document.createElement('span');name.textContent=item.name;status.textContent=item.message+' · '+Math.floor(item.seconds/60)+' min';row.append(name,status);box.append(row);}}}catch(e){console.debug('Meeting status unavailable');}}
 function renderRequests(requests){const box=$('requests');box.replaceChildren();$('requestSection').classList.toggle('hidden',!requests.length);for(const req of requests){const row=document.createElement('div');row.className='request';const name=document.createElement('span');name.textContent=req.name;row.append(name);for(const [state,label] of [['admitted','Admit'],['denied','Decline']]){const b=document.createElement('button');b.className='text-button';b.textContent=label;b.onclick=async()=>{try{await post(`decision/${req.id}/`,{state});await poll();}catch(e){notice(e.message);}};row.append(b);}box.append(row);}}
-$('join').onclick=async()=>{try{$('join').disabled=true;await relay.unlock();await monitor?.resume();if(cfg.host&&cfg.status==='scheduled')await post('start/');else if(!cfg.host)await post('request/');wanted=true;await poll();}catch(e){notice(e.message);$('join').disabled=false;}};
+$('join').onclick=async()=>{try{$('join').disabled=true;relay.unlock().catch(relay.onAudioError);monitor?.resume().catch(()=>{});if(cfg.host&&cfg.status==='scheduled')await post('start/');else if(!cfg.host)await post('request/');wanted=true;await poll();}catch(e){notice(e.message);$('join').disabled=false;}};
 function finish(title){if(closed)return;$('exitDialog')?.close();closed=true;wanted=false;joined=false;clearTimeout(reconnectTimer);socket?.close();hub?.stop();relay.stop();air.stop();for(const p of peers.values())closePC(p);stream.getTracks().forEach(t=>t.stop());monitor?.close();relay.ctx?.close();for(const id of ['prejoin','live','toolbar'])$(id).classList.add('hidden');$('deviceDialog').close();$('finished').classList.remove('hidden');$('finishTitle').textContent=title;$('connectionPill').textContent='Disconnected';}
 $('leave').onclick=()=>cfg.host?$('exitDialog').showModal():finish('You left the meeting');
 if(cfg.host){

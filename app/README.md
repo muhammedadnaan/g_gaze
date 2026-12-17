@@ -1,5 +1,6 @@
 # G-Gaze Virtual Classroom
 
+**Round 17** adds media fallback and editable attendance. See [upgrade and test notes](ROUND17.md).
 **Round 14** improves participant video and Air Pen tracking. See [upgrade and validation notes](ROUND14.md).
 
 **Round 13:** Safe break-before-make Air Pen switching. See [Round 13](ROUND13.md).
@@ -109,7 +110,7 @@ Camera and microphone permissions are requested separately: a denied camera does
 
 The default launcher starts a central LiveKit SFU. Everyone starts in grid view and can switch to speaker view. The existing browser capture supplies camera and microphone tracks to the hub. Django handles admission and the whiteboard.
 
-The following two modes apply only to legacy operation. Set GGAZE_MEDIA=legacy with no LIVEKIT_URL to use them.
+Compatibility mode also runs automatically after a hub failure when RELAY_ENABLED=1. For legacy operation set GGAZE_MEDIA=legacy with no LIVEKIT_URL.
 
 Standard mode uses WebRTC with collision-safe negotiation, stable remote audio/video streams, and configurable STUN/TURN. If peer connection fails or WebRTC is unavailable, an admitted participant requests Compatibility mode and the teacher's browser switches the room. The teacher can also select **Settings → Connection mode → Compatibility** manually.
 
